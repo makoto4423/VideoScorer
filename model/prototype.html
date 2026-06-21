@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoScorer - 本地视频打分与管理应用</title>
+<style>
+/* ===== CSS Reset & Variables ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-primary: #0f0f13;
+  --bg-secondary: #1a1a22;
+  --bg-tertiary: #24242f;
+  --bg-card: #1e1e28;
+  --bg-hover: #2a2a38;
+  --bg-input: #16161e;
+  --border: #2e2e3c;
+  --border-light: #3a3a4a;
+  --text-primary: #f0f0f5;
+  --text-secondary: #a0a0b0;
+  --text-muted: #6a6a7a;
+  --accent: #6366f1;
+  --accent-hover: #818cf8;
+  --accent-dim: #4f46e5;
+  --star: #f59e0b;
+  --star-empty: #3a3a4a;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #3b82f6;
+  --tag-red: #ef4444;
+  --tag-orange: #f97316;
+  --tag-amber: #f59e0b;
+  --tag-green: #22c55e;
+  --tag-teal: #14b8a6;
+  --tag-blue: #3b82f6;
+  --tag-purple: #a855f7;
+  --tag-pink: #ec4899;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --shadow: 0 2px 8px rgba(0,0,0,.3);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.4);
+  --shadow-xl: 0 16px 48px rgba(0,0,0,.5);
+  --transition: 0.2s ease;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* ===== Layout ===== */
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ===== Sidebar ===== */
+.sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0;
+  width: 220px; background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 100; padding: 20px 0;
+}
+.sidebar-logo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 20px 24px; border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-logo-icon {
+  width: 36px; height: 36px; border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--accent), #a855f7);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.sidebar-logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+.sidebar-logo-text span { color: var(--accent); }
+
+.nav-section { padding: 0 12px; }
+.nav-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-muted); padding: 8px 12px; font-weight: 600;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition); font-size: 14px;
+  text-decoration: none; margin-bottom: 2px;
+}
+.nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.nav-item.active { background: var(--accent); color: #fff; }
+.nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+.nav-badge {
+  margin-left: auto; background: var(--accent); color: #fff;
+  font-size: 11px; padding: 1px 7px; border-radius: 10px; font-weight: 600;
+}
+.nav-spacer { flex: 1; }
+.nav-footer { padding: 12px; border-top: 1px solid var(--border); margin: 0 12px; }
+
+/* ===== Main Content ===== */
+.main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; }
+
+/* ===== Top Bar ===== */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 28px; background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.topbar-title { font-size: 20px; font-weight: 700; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+/* ===== Buttons ===== */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: none; transition: all var(--transition);
+  white-space: nowrap; font-family: inherit;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--bg-hover); }
+.btn-ghost { background: transparent; color: var(--text-secondary); }
+.btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { opacity: 0.9; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-lg { padding: 10px 24px; font-size: 15px; }
+.btn-icon { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: var(--radius-sm); }
+
+/* ===== Content Area ===== */
+.content { padding: 24px 28px; flex: 1; }
+
+/* ===== Stats Panel ===== */
+.stats-panel {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 16px; margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px;
+  display: flex; align-items: center; gap: 14px;
+}
+.stat-icon {
+  width: 44px; height: 44px; border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.stat-icon.purple { background: rgba(168,85,247,.15); color: #a855f7; }
+.stat-icon.amber { background: rgba(245,158,11,.15); color: var(--star); }
+.stat-icon.blue { background: rgba(59,130,246,.15); color: var(--info); }
+.stat-icon.green { background: rgba(34,197,94,.15); color: var(--success); }
+.stat-info { }
+.stat-value { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ===== Filter Bar ===== */
+.filter-bar {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 20px; flex-wrap: wrap;
+}
+.search-box {
+  position: relative; flex: 1; min-width: 200px; max-width: 360px;
+}
+.search-box input {
+  width: 100%; padding: 9px 14px 9px 38px;
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text-primary);
+  font-size: 13px; font-family: inherit; outline: none;
+  transition: border-color var(--transition);
+}
+.search-box input:focus { border-color: var(--accent); }
+.search-box input::placeholder { color: var(--text-muted); }
+.search-box .search-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-size: 15px; pointer-events: none;
+}
+.filter-select {
+  padding: 9px 32px 9px 12px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text-primary); font-size: 13px; cursor: pointer;
+  font-family: inherit; outline: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236a6a7a' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+}
+.filter-select:focus { border-color: var(--accent); }
+.view-toggle {
+  display: flex; background: var(--bg-input); border-radius: var(--radius-sm);
+  border: 1px solid var(--border); overflow: hidden;
+}
+.view-toggle button {
+  width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--text-muted); cursor: pointer;
+  font-size: 15px; transition: all var(--transition);
+}
+.view-toggle button.active { background: var(--accent); color: #fff; }
+.view-toggle button:hover:not(.active) { color: var(--text-primary); }
+
+/* ===== Tag Filter Chips ===== */
+.tag-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.tag-chip {
+  padding: 4px 12px; border-radius: 20px; font-size: 12px;
+  font-weight: 500; cursor: pointer; border: 1px solid transparent;
+  transition: all var(--transition); white-space: nowrap;
+}
+.tag-chip.default { background: var(--bg-tertiary); color: var(--text-secondary); border-color: var(--border); }
+.tag-chip.default:hover { border-color: var(--border-light); }
+.tag-chip.active { border-color: currentColor; }
+
+/* ===== Video Grid ===== */
+.video-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.video-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  cursor: pointer; transition: all var(--transition);
+  position: relative;
+}
+.video-card:hover { border-color: var(--border-light); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.video-card.lost { opacity: 0.5; }
+.video-card-thumb {
+  aspect-ratio: 16/10; background: var(--bg-tertiary);
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.video-card-thumb .placeholder {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: rgba(255,255,255,.06); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 24px; color: var(--text-muted);
+}
+.video-card-thumb .duration {
+  position: absolute; bottom: 6px; right: 6px;
+  background: rgba(0,0,0,.75); color: #fff;
+  font-size: 11px; padding: 2px 6px; border-radius: 4px;
+  font-weight: 500;
+}
+.video-card-thumb .lost-badge {
+  position: absolute; top: 8px; left: 8px;
+  background: var(--danger); color: #fff; font-size: 11px;
+  padding: 2px 8px; border-radius: 4px; font-weight: 600;
+}
+.video-card-body { padding: 12px 14px; }
+.video-card-title {
+  font-size: 13px; font-weight: 600; margin-bottom: 6px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.video-card-meta {
+  font-size: 11px; color: var(--text-muted);
+  display: flex; gap: 10px; margin-bottom: 8px;
+}
+.video-card-rating { display: flex; gap: 2px; margin-bottom: 8px; }
+.star { color: var(--star-empty); font-size: 14px; transition: color var(--transition); }
+.star.filled { color: var(--star); }
+.video-card-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.video-card-tag {
+  font-size: 10px; padding: 1px 7px; border-radius: 10px;
+  font-weight: 500;
+}
+
+/* ===== List View ===== */
+.video-table {
+  width: 100%; border-collapse: collapse;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.video-table th {
+  text-align: left; padding: 12px 16px; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--text-muted); font-weight: 600;
+  background: var(--bg-secondary); border-bottom: 1px solid var(--border);
+}
+.video-table td {
+  padding: 12px 16px; font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.video-table tr:last-child td { border-bottom: none; }
+.video-table tr:hover td { background: var(--bg-hover); }
+.video-table .thumb-cell {
+  width: 80px; height: 48px; background: var(--bg-tertiary);
+  border-radius: var(--radius-sm); display: flex; align-items: center;
+  justify-content: center; font-size: 18px; color: var(--text-muted);
+}
+.video-table .name-cell { font-weight: 600; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-table .rating-cell { display: flex; gap: 1px; }
+.video-table .rating-cell .star { font-size: 12px; }
+.video-table .actions-cell { text-align: right; }
+
+/* ===== Pagination ===== */
+.pagination {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; margin-top: 24px;
+}
+.pagination button {
+  width: 34px; height: 34px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg-card);
+  color: var(--text-secondary); cursor: pointer; font-size: 13px;
+  transition: all var(--transition); display: flex; align-items: center; justify-content: center;
+}
+.pagination button:hover { background: var(--bg-hover); color: var(--text-primary); }
+.pagination button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ===== Detail Page ===== */
+.detail-container { display: flex; gap: 24px; }
+.detail-player { flex: 1; min-width: 0; }
+.detail-player-box {
+  aspect-ratio: 16/9; background: #000;
+  border-radius: var(--radius); display: flex; align-items: center;
+  justify-content: center; position: relative; overflow: hidden;
+  border: 1px solid var(--border);
+}
+.detail-player-placeholder {
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  color: var(--text-muted);
+}
+.detail-player-placeholder .play-btn {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(255,255,255,.15); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 28px; cursor: pointer; transition: all var(--transition);
+  border: 2px solid rgba(255,255,255,.2);
+}
+.detail-player-placeholder .play-btn:hover { background: rgba(255,255,255,.25); }
+.detail-player-controls {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: var(--bg-card);
+  border-radius: var(--radius); margin-top: 12px;
+  border: 1px solid var(--border);
+}
+.detail-player-controls .progress-bar {
+  flex: 1; height: 4px; background: var(--bg-tertiary);
+  border-radius: 2px; position: relative; cursor: pointer;
+}
+.detail-player-controls .progress-fill {
+  width: 35%; height: 100%; background: var(--accent);
+  border-radius: 2px; position: relative;
+}
+.detail-player-controls .progress-fill::after {
+  content: ''; position: absolute; right: 0; top: 50%; transform: translate(50%,-50%);
+  width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+}
+.detail-player-controls .time { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.detail-player-controls .ctrl-btn {
+  width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--text-secondary); cursor: pointer;
+  font-size: 16px; border-radius: var(--radius-sm); transition: all var(--transition);
+}
+.detail-player-controls .ctrl-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.detail-sidebar { width: 340px; flex-shrink: 0; }
+.detail-section {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+}
+.detail-section-title {
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--text-muted); font-weight: 600; margin-bottom: 14px;
+}
+.detail-filename { font-size: 16px; font-weight: 700; margin-bottom: 4px; word-break: break-all; }
+.detail-filepath { font-size: 12px; color: var(--text-muted); word-break: break-all; margin-bottom: 16px; }
+.detail-rating { display: flex; gap: 4px; }
+.detail-rating .star { font-size: 22px; cursor: pointer; }
+.detail-rating .star:hover { color: var(--star); }
+.detail-meta-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.detail-meta-item { }
+.detail-meta-label { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+.detail-meta-value { font-size: 13px; font-weight: 500; }
+.detail-meta-value.unknown { color: var(--text-muted); font-style: italic; }
+.detail-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.detail-tag {
+  padding: 4px 12px; border-radius: 20px; font-size: 12px;
+  font-weight: 500; display: flex; align-items: center; gap: 4px;
+}
+.detail-tag .remove-tag {
+  cursor: pointer; opacity: 0.6; font-size: 14px; line-height: 1;
+}
+.detail-tag .remove-tag:hover { opacity: 1; }
+.detail-add-tag {
+  padding: 4px 12px; border-radius: 20px; font-size: 12px;
+  border: 1px dashed var(--border-light); color: var(--text-muted);
+  cursor: pointer; background: transparent; transition: all var(--transition);
+  font-family: inherit;
+}
+.detail-add-tag:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ===== Tag Management Page ===== */
+.tag-page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.tag-create-form {
+  display: flex; gap: 10px; margin-bottom: 24px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+}
+.tag-create-form input {
+  flex: 1; padding: 8px 12px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text-primary); font-size: 13px; font-family: inherit; outline: none;
+}
+.tag-create-form input:focus { border-color: var(--accent); }
+.color-picker { display: flex; gap: 6px; align-items: center; }
+.color-dot {
+  width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+  border: 2px solid transparent; transition: all var(--transition);
+}
+.color-dot:hover { transform: scale(1.15); }
+.color-dot.selected { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.tag-list { display: flex; flex-direction: column; gap: 8px; }
+.tag-list-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); transition: all var(--transition);
+}
+.tag-list-item:hover { border-color: var(--border-light); }
+.tag-list-info { display: flex; align-items: center; gap: 12px; }
+.tag-list-color {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+}
+.tag-list-name { font-size: 14px; font-weight: 500; }
+.tag-list-count { font-size: 12px; color: var(--text-muted); }
+.tag-list-actions { display: flex; gap: 6px; }
+
+/* ===== Settings Page ===== */
+.settings-section {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+}
+.settings-section-title {
+  font-size: 14px; font-weight: 700; margin-bottom: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0;
+}
+.settings-row + .settings-row { border-top: 1px solid var(--border); }
+.settings-label { font-size: 13px; }
+.settings-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.settings-input {
+  width: 120px; padding: 7px 10px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text-primary); font-size: 13px; text-align: center;
+  font-family: inherit; outline: none;
+}
+.settings-input:focus { border-color: var(--accent); }
+.settings-format-tags {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.settings-format-tag {
+  padding: 4px 10px; border-radius: var(--radius-sm);
+  font-size: 12px; font-weight: 600; font-family: monospace;
+  background: var(--bg-tertiary); border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+.settings-format-tag.enabled { background: rgba(99,102,241,.15); border-color: var(--accent-dim); color: var(--accent); }
+
+/* ===== Empty State ===== */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 80px 20px; text-align: center;
+}
+.empty-state-icon {
+  width: 96px; height: 96px; border-radius: 50%;
+  background: rgba(99,102,241,.08); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 40px; margin-bottom: 24px;
+}
+.empty-state-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.empty-state-desc { color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; max-width: 400px; }
+.empty-state-small { padding: 40px 20px; }
+.empty-state-small .empty-state-icon { width: 64px; height: 64px; font-size: 28px; margin-bottom: 16px; }
+.empty-state-small .empty-state-title { font-size: 16px; }
+
+/* ===== Loading Skeleton ===== */
+.skeleton { background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--bg-hover) 50%, var(--bg-tertiary) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: var(--radius-sm); }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.skeleton-card { height: 240px; border-radius: var(--radius); }
+.skeleton-thumb { height: 150px; border-radius: var(--radius) var(--radius) 0 0; }
+.skeleton-text { height: 14px; margin: 8px 0; border-radius: 4px; }
+.skeleton-text.short { width: 60%; }
+.skeleton-text.medium { width: 80%; }
+
+/* ===== Modal / Dialog ===== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; backdrop-filter: blur(4px);
+}
+.modal {
+  background: var(--bg-secondary); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); width: 480px; max-width: 90vw;
+  box-shadow: var(--shadow-xl); overflow: hidden;
+}
+.modal-header {
+  padding: 20px 24px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-title { font-size: 16px; font-weight: 700; }
+.modal-close {
+  width: 28px; height: 28px; border-radius: var(--radius-sm);
+  background: transparent; border: none; color: var(--text-muted);
+  cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+}
+.modal-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+/* Scan Dialog */
+.scan-path-input {
+  display: flex; gap: 8px; margin-bottom: 16px;
+}
+.scan-path-input input {
+  flex: 1; padding: 10px 14px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text-primary); font-size: 14px; font-family: monospace; outline: none;
+}
+.scan-path-input input:focus { border-color: var(--accent); }
+.scan-progress { margin-top: 16px; }
+.scan-progress-bar {
+  height: 6px; background: var(--bg-tertiary); border-radius: 3px;
+  overflow: hidden; margin-bottom: 8px;
+}
+.scan-progress-fill {
+  height: 100%; background: var(--accent); border-radius: 3px;
+  transition: width 0.3s ease; width: 45%;
+}
+.scan-progress-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+.scan-current-file { font-size: 12px; color: var(--text-muted); margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scan-result { margin-top: 16px; padding: 12px; border-radius: var(--radius-sm); font-size: 13px; }
+.scan-result.success { background: rgba(34,197,94,.1); color: var(--success); border: 1px solid rgba(34,197,94,.2); }
+.scan-result.error { background: rgba(239,68,68,.1); color: var(--danger); border: 1px solid rgba(239,68,68,.2); }
+
+/* ===== Error State ===== */
+.error-state {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 60px 20px; text-align: center;
+}
+.error-state-icon {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: rgba(239,68,68,.1); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 32px; margin-bottom: 20px;
+}
+.error-state-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.error-state-desc { color: var(--text-secondary); font-size: 14px; margin-bottom: 20px; }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed; top: 20px; right: 20px; z-index: 300;
+  padding: 12px 20px; border-radius: var(--radius);
+  font-size: 13px; font-weight: 500; box-shadow: var(--shadow-lg);
+  animation: slideIn 0.3s ease;
+}
+.toast.success { background: var(--success); color: #fff; }
+.toast.error { background: var(--danger); color: #fff; }
+.toast.info { background: var(--info); color: #fff; }
+
+/* ===== Misc ===== */
+.text-muted { color: var(--text-muted); }
+.text-sm { font-size: 12px; }
+.mt-2 { margin-top: 8px; }
+.mt-4 { margin-top: 16px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-4 { margin-bottom: 16px; }
+.flex { display: flex; }
+.flex-1 { flex: 1; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+
+/* ===== Responsive ===== */
+@media (max-width: 1200px) {
+  .video-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .detail-container { flex-direction: column; }
+  .detail-sidebar { width: 100%; }
+}
+@media (max-width: 1024px) {
+  .sidebar { width: 64px; }
+  .sidebar-logo-text, .nav-label, .nav-item span:not(.icon), .nav-badge { display: none; }
+  .nav-item { justify-content: center; padding: 10px; }
+  .main { margin-left: 64px; }
+  .stats-panel { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .stats-panel { grid-template-columns: 1fr; }
+  .video-grid { grid-template-columns: 1fr; }
+  .filter-bar { flex-direction: column; }
+  .search-box { max-width: 100%; }
+}
+
+/* Screen visibility */
+.screen { display: none; }
+.screen.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">🎬</div>
+      <div class="sidebar-logo-text">Video<span>Scorer</span></div>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">主菜单</div>
+      <a class="nav-item active" onclick="showScreen('home')" data-screen="home">
+        <span class="icon">🏠</span> 视频库
+        <span class="nav-badge">128</span>
+      </a>
+      <a class="nav-item" onclick="showScreen('tags')" data-screen="tags">
+        <span class="icon">🏷️</span> 标签管理
+      </a>
+      <a class="nav-item" onclick="showScreen('settings')" data-screen="settings">
+        <span class="icon">⚙️</span> 设置
+      </a>
+    </nav>
+    <div class="nav-spacer"></div>
+    <div class="nav-footer">
+      <div class="text-sm text-muted">v1.0.0</div>
+    </div>
+  </aside>
+
+  <!-- ===== Main Content ===== -->
+  <div class="main">
+    <!-- ===== Top Bar ===== -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 class="topbar-title" id="topbarTitle">视频库</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" onclick="showScanDialog()">📂 扫描导入</button>
+        <button class="btn btn-primary btn-sm" onclick="alert('刷新文件状态')">🔄 刷新检查</button>
+      </div>
+    </div>
+
+    <!-- ===== Content Area ===== -->
+    <div class="content">
+
+      <!-- ==================== SCREEN: Home - Grid View (Default) ==================== -->
+      <div class="screen active" id="screen-home">
+        <!-- Stats Panel -->
+        <div class="stats-panel">
+          <div class="stat-card">
+            <div class="stat-icon purple">🎬</div>
+            <div class="stat-info">
+              <div class="stat-value">128</div>
+              <div class="stat-label">视频总数</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">⭐</div>
+            <div class="stat-info">
+              <div class="stat-value">86</div>
+              <div class="stat-label">已评分</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon blue">🏷️</div>
+            <div class="stat-info">
+              <div class="stat-value">23</div>
+              <div class="stat-label">标签总数</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">📊</div>
+            <div class="stat-info">
+              <div class="stat-value">3.8</div>
+              <div class="stat-label">平均评分</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" placeholder="搜索文件名...">
+          </div>
+          <select class="filter-select">
+            <option>全部评分</option>
+            <option>≥ 5 星</option>
+            <option>≥ 4 星</option>
+            <option>≥ 3 星</option>
+            <option>≥ 2 星</option>
+            <option>≥ 1 星</option>
+            <option>未评分</option>
+          </select>
+          <select class="filter-select">
+            <option>排序：导入时间 ↓</option>
+            <option>排序：评分 ↓</option>
+            <option>排序：评分 ↑</option>
+            <option>排序：时长 ↓</option>
+            <option>排序：文件大小 ↓</option>
+            <option>排序：文件名 A-Z</option>
+          </select>
+          <div class="view-toggle">
+            <button class="active" onclick="switchView('grid')" id="btn-grid" title="网格视图">⊞</button>
+            <button onclick="switchView('list')" id="btn-list" title="列表视图">☰</button>
+          </div>
+        </div>
+
+        <!-- Tag Filter Chips -->
+        <div class="tag-chips" id="tagChips">
+          <span class="tag-chip active" style="color:#ef4444;background:rgba(239,68,68,.12)">全部</span>
+          <span class="tag-chip default" style="color:#3b82f6">电影</span>
+          <span class="tag-chip default" style="color:#22c55e">教程</span>
+          <span class="tag-chip default" style="color:#f59e0b">纪录片</span>
+          <span class="tag-chip default" style="color:#a855f7">MV</span>
+          <span class="tag-chip default" style="color:#f97316">Vlog</span>
+          <span class="tag-chip default" style="color:#ec4899">动画</span>
+        </div>
+
+        <!-- Video Grid -->
+        <div class="video-grid" id="videoGrid">
+          <!-- Card 1 -->
+          <div class="video-card">
+            <div class="video-card-thumb">
+              <div class="placeholder">🎥</div>
+              <span class="duration">2:15:30</span>
+            </div>
+            <div class="video-card-body">
+              <div class="video-card-title">星际穿越.Interstellar.2014.BluRay.1080p.x264.DTS.mkv</div>
+              <div class="video-card-meta">
+                <span>1920×1080</span><span>·</span><span>8.5 GB</span>
+              </div>
+              <div class="video-card-rating">
+                <span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span>
+              </div>
+              <div class="video-card-tags">
+                <span class="video-card-tag" style="background:rgba(59,130,246,.15);color:#3b82f6">电影</span>
+                <span class="video-card-tag" style="background:rgba(168,85,247,.15);color:#a855f7">科幻</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="video-card">
+            <div class="video-card-thumb">
+              <div class="placeholder">🎥</div>
+              <span class="duration">1:48:22</span>
+            </div>
+            <div class="video-card-body">
+              <div class="video-card-title">肖申克的救赎.The.Shawshank.Redemption.1994.mp4</div>
+              <div class="video-card-meta">
+                <span>1920×800</span><span>·</span><span>4.2 GB</span>
+              </div>
+              <div class="video-card-rating">
+                <span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span>
+              </div>
+              <div class="video-card-tags">
+                <span class="video-card-tag" style="background:rgba(59,130,246,.15);color:#3b82f6">电影</span>
+                <span class="video-card-tag" style="background:rgba(245,158,11,.15);color:#f59e0b">经典</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="video-card">
+            <div class="video-card-thumb">
+              <div class="placeholder">🎥</div>
+              <span class="duration">0:45:12</span>
+            </div>
+            <div class="video-card-body">
+              <div class="video-card-title">React 18 入门实战教程 - 第01集.mp4</div>
+              <div class="video-card-meta">
+                <span>2560×1440</span><span>·</span><span>1.8 GB</span>
+              </div>
+              <div class="video-card-rating">
+                <span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span>
+              </div>
+              <div class="video-card-tags">
+                <span class="video-card-tag" style="background:rgba(34,197,94,.15);color:#22c55e">教程</span>
+                <span class="video-card-tag" style="background:rgba(59,130,246,.15);color:#3b82f6">编程</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4 -->
+          <div class="video-card">
+            <div class="video-card-thumb">
+              <div class="placeholder">🎥</div>
+              <span class="duration">0:22:08</span>
+            </div>
+            <div class="video-card-body">
+              <div class="video-card-title">日本旅行Vlog - 京都篇 2024.mp4</div>
+              <div class="video-card-meta">
+                <span>3840×2160</span><span>·</span><span>3.2 GB</span>
+              </div>
+              <div class="video-card-rating">
+                <span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span><span class="star">★</span>
+              </div>
+              <div class="video-card-tags">
+                <span class="video-card-tag" style="background:rgba(249,115,22,.15);color:#f97316">Vlog</span>
+                <span class="video-card-tag" style="background:rgba(20,184,166,.15);color:#14b8a6">旅行</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 5 - Lost File -->
+          <div class="video-card lost">
+            <div class="video-card-thumb">
+              <div class="placeholder">🎥</div>
+              <span class="lost-badge">⚠ 文件丢失</span>
+              <span class="duration">1:35:44</span>
+            </div>
+            <div class="video-card-body">
+              <div class="video-card-title">已删除的视频文件.old_recording.mp4</div>
+              <div class="video-card-meta">
+                <span>1920×1080</span><span>·</span><span>未知</span>
+              </div>
+              <div class="video-card-rating">
+                <span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+              </div>
+              <div class="video-card-tags">
+                <span class="video-card-tag" style="background:rgba(239,68,68,.15);color:#ef4444">丢失</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 6 - Unrated -->
+          <div class="video-card">
+            <div class="video-card-thumb">
+              <div class="placeholder">🎥</div>
+              <span class="duration">1:12:35</span>
+            </div>
+            <div class="video-card-body">
+              <div class="video-card-title">BBC.地球脉动.第三季.第01集.Planet.Earth.III.mkv</div>
+              <div class="video-card-meta">
+                <span>3840×2160</span><span>·</span><span>12.1 GB</span>
+              </div>
+              <div class="video-card-rating">
+                <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+              </div>
+              <div class="video-card-tags">
+                <span class="video-card-tag" style="background:rgba(245,158,11,.15);color:#f59e0b">纪录片</span>
+                <span class="video-card-tag" style="background:rgba(34,197,94,.15);color:#22c55e">自然</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 7 -->
+          <div class="video-card">
+            <div class="video-card-thumb">
+              <div class="placeholder">🎥</div>
+              <span class="duration">0:04:55</span>
+            </div>
+            <div class="video-card-body">
+              <div class="video-card-title">【MV】周杰伦 - 晴天 (Official Music Video).mp4</div>
+              <div class="video-card-meta">
+                <span>1920×1080</span><span>·</span><span>320 MB</span>
+              </div>
+              <div class="video-card-rating">
+                <span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span>
+              </div>
+              <div class="video-card-tags">
+                <span class="video-card-tag" style="background:rgba(168,85,247,.15);color:#a855f7">MV</span>
+                <span class="video-card-tag" style="background:rgba(236,72,153,.15);color:#ec4899">音乐</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 8 -->
+          <div class="video-card">
+            <div class="video-card-thumb">
+              <div class="placeholder">🎥</div>
+              <span class="duration">0:32:18</span>
+            </div>
+            <div class="video-card-body">
+              <div class="video-card-title">Docker从入门到精通 - 容器化部署实战.webm</div>
+              <div class="video-card-meta">
+                <span>1920×1080</span><span>·</span><span>890 MB</span>
+              </div>
+              <div class="video-card-rating">
+                <span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span><span class="star">★</span>
+              </div>
+              <div class="video-card-tags">
+                <span class="video-card-tag" style="background:rgba(34,197,94,.15);color:#22c55e">教程</span>
+                <span class="video-card-tag" style="background:rgba(59,130,246,.15);color:#3b82f6">DevOps</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+          <button disabled>‹</button>
+          <button class="active">1</button>
+          <button>2</button>
+          <button>3</button>
+          <button>4</button>
+          <button>5</button>
+          <button>…</button>
+          <button>13</button>
+          <button>›</button>
+        </div>
+      </div>
+
+      <!-- ==================== SCREEN: Home - List View (switchable) ==================== -->
+      <div class="screen" id="screen-list">
+        <div class="stats-panel">
+          <div class="stat-card">
+            <div class="stat-icon purple">🎬</div>
+            <div class="stat-info"><div class="stat-value">128</div><div class="stat-label">视频总数</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">⭐</div>
+            <div class="stat-info"><div class="stat-value">86</div><div class="stat-label">已评分</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon blue">🏷️</div>
+            <div class="stat-info"><div class="stat-value">23</div><div class="stat-label">标签总数</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">📊</div>
+            <div class="stat-info"><div class="stat-value">3.8</div><div class="stat-label">平均评分</div></div>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" placeholder="搜索文件名...">
+          </div>
+          <select class="filter-select"><option>全部评分</option></select>
+          <select class="filter-select"><option>排序：导入时间 ↓</option></select>
+          <div class="view-toggle">
+            <button onclick="switchView('grid')" title="网格视图">⊞</button>
+            <button class="active" onclick="switchView('list')" title="列表视图">☰</button>
+          </div>
+        </div>
+
+        <table class="video-table">
+          <thead>
+            <tr>
+              <th style="width:96px">缩略图</th>
+              <th>文件名</th>
+              <th>时长</th>
+              <th>分辨率</th>
+              <th>大小</th>
+              <th>评分</th>
+              <th>标签</th>
+              <th style="width:80px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div class="thumb-cell">🎥</div></td>
+              <td class="name-cell">星际穿越.Interstellar.2014.BluRay.1080p.x264.DTS.mkv</td>
+              <td>2:15:30</td>
+              <td>1920×1080</td>
+              <td>8.5 GB</td>
+              <td><div class="rating-cell"><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span></div></td>
+              <td>
+                <span class="video-card-tag" style="background:rgba(59,130,246,.15);color:#3b82f6">电影</span>
+                <span class="video-card-tag" style="background:rgba(168,85,247,.15);color:#a855f7">科幻</span>
+              </td>
+              <td class="actions-cell"><button class="btn btn-ghost btn-sm">⋮</button></td>
+            </tr>
+            <tr>
+              <td><div class="thumb-cell">🎥</div></td>
+              <td class="name-cell">肖申克的救赎.The.Shawshank.Redemption.1994.mp4</td>
+              <td>1:48:22</td>
+              <td>1920×800</td>
+              <td>4.2 GB</td>
+              <td><div class="rating-cell"><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span></div></td>
+              <td>
+                <span class="video-card-tag" style="background:rgba(59,130,246,.15);color:#3b82f6">电影</span>
+                <span class="video-card-tag" style="background:rgba(245,158,11,.15);color:#f59e0b">经典</span>
+              </td>
+              <td class="actions-cell"><button class="btn btn-ghost btn-sm">⋮</button></td>
+            </tr>
+            <tr>
+              <td><div class="thumb-cell">🎥</div></td>
+              <td class="name-cell">React 18 入门实战教程 - 第01集.mp4</td>
+              <td>0:45:12</td>
+              <td>2560×1440</td>
+              <td>1.8 GB</td>
+              <td><div class="rating-cell"><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span></div></td>
+              <td>
+                <span class="video-card-tag" style="background:rgba(34,197,94,.15);color:#22c55e">教程</span>
+                <span class="video-card-tag" style="background:rgba(59,130,246,.15);color:#3b82f6">编程</span>
+              </td>
+              <td class="actions-cell"><button class="btn btn-ghost btn-sm">⋮</button></td>
+            </tr>
+            <tr>
+              <td><div class="thumb-cell">🎥</div></td>
+              <td class="name-cell">日本旅行Vlog - 京都篇 2024.mp4</td>
+              <td>0:22:08</td>
+              <td>3840×2160</td>
+              <td>3.2 GB</td>
+              <td><div class="rating-cell"><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span><span class="star">★</span></div></td>
+              <td>
+                <span class="video-card-tag" style="background:rgba(249,115,22,.15);color:#f97316">Vlog</span>
+                <span class="video-card-tag" style="background:rgba(20,184,166,.15);color:#14b8a6">旅行</span>
+              </td>
+              <td class="actions-cell"><button class="btn btn-ghost btn-sm">⋮</button></td>
+            </tr>
+            <tr style="opacity:0.5">
+              <td><div class="thumb-cell">⚠️</div></td>
+              <td class="name-cell">已删除的视频文件.old_recording.mp4 <span style="color:#ef4444;font-size:11px;margin-left:8px">⚠ 文件丢失</span></td>
+              <td>1:35:44</td>
+              <td>1920×1080</td>
+              <td class="text-muted">未知</td>
+              <td><div class="rating-cell"><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div></td>
+              <td><span class="video-card-tag" style="background:rgba(239,68,68,.15);color:#ef4444">丢失</span></td>
+              <td class="actions-cell"><button class="btn btn-ghost btn-sm">⋮</button></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pagination">
+          <button disabled>‹</button>
+          <button class="active">1</button>
+          <button>2</button>
+          <button>3</button>
+          <button>…</button>
+          <button>13</button>
+          <button>›</button>
+        </div>
+      </div>
+
+      <!-- ==================== SCREEN: Video Detail ==================== -->
+      <div class="screen" id="screen-detail">
+        <div style="margin-bottom:16px">
+          <button class="btn btn-ghost btn-sm" onclick="showScreen('home')">← 返回视频库</button>
+        </div>
+        <div class="detail-container">
+          <div class="detail-player">
+            <div class="detail-player-box">
+              <div class="detail-player-placeholder">
+                <div class="play-btn">▶</div>
+                <span style="font-size:14px">点击播放视频</span>
+              </div>
+            </div>
+            <div class="detail-player-controls">
+              <button class="ctrl-btn">⏮</button>
+              <button class="ctrl-btn">▶</button>
+              <button class="ctrl-btn">⏭</button>
+              <span class="time">12:35</span>
+              <div class="progress-bar">
+                <div class="progress-fill"></div>
+              </div>
+              <span class="time">2:15:30</span>
+              <button class="ctrl-btn">🔊</button>
+              <button class="ctrl-btn">⛶</button>
+            </div>
+            <div class="text-sm text-muted mt-2" style="padding: 0 4px;">
+              快捷键：空格 播放/暂停 · ←→ 快退/快进5秒 · ↑↓ 音量 · F 全屏 · M 静音
+            </div>
+          </div>
+          <div class="detail-sidebar">
+            <div class="detail-section">
+              <div class="detail-filename">星际穿越.Interstellar.2014.BluRay.1080p.x264.DTS.mkv</div>
+              <div class="detail-filepath">/Users/kami/Movies/星际穿越.Interstellar.2014.BluRay.1080p.x264.DTS.mkv</div>
+              <div class="detail-rating">
+                <span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span>
+              </div>
+            </div>
+
+            <div class="detail-section">
+              <div class="detail-section-title">📋 视频元数据</div>
+              <div class="detail-meta-grid">
+                <div class="detail-meta-item">
+                  <div class="detail-meta-label">时长</div>
+                  <div class="detail-meta-value">2:15:30</div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-label">文件大小</div>
+                  <div class="detail-meta-value">8.52 GB</div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-label">分辨率</div>
+                  <div class="detail-meta-value">1920 × 1080</div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-label">帧率</div>
+                  <div class="detail-meta-value">23.976 fps</div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-label">视频编码</div>
+                  <div class="detail-meta-value">H.264 (AVC)</div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-label">音频编码</div>
+                  <div class="detail-meta-value">DTS 5.1</div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-label">比特率</div>
+                  <div class="detail-meta-value">8.5 Mbps</div>
+                </div>
+                <div class="detail-meta-item">
+                  <div class="detail-meta-label">导入时间</div>
+                  <div class="detail-meta-value">2024-12-15</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-section">
+              <div class="detail-section-title">🏷️ 标签</div>
+              <div class="detail-tags">
+                <span class="detail-tag" style="background:rgba(59,130,246,.15);color:#3b82f6">电影 <span class="remove-tag">×</span></span>
+                <span class="detail-tag" style="background:rgba(168,85,247,.15);color:#a855f7">科幻 <span class="remove-tag">×</span></span>
+                <span class="detail-tag" style="background:rgba(245,158,11,.15);color:#f59e0b">经典 <span class="remove-tag">×</span></span>
+                <button class="detail-add-tag">+ 添加标签</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-secondary flex-1">🗑 从库中移除</button>
+              <button class="btn btn-primary flex-1">📂 在访达中显示</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SCREEN: Tag Management ==================== -->
+      <div class="screen" id="screen-tags">
+        <div class="tag-page-header">
+          <h2 style="font-size:18px;font-weight:700">标签管理</h2>
+          <span class="text-muted text-sm">共 23 个标签</span>
+        </div>
+
+        <div class="tag-create-form">
+          <input type="text" placeholder="输入新标签名称...">
+          <div class="color-picker">
+            <span class="color-dot" style="background:#ef4444"></span>
+            <span class="color-dot" style="background:#f97316"></span>
+            <span class="color-dot" style="background:#f59e0b"></span>
+            <span class="color-dot" style="background:#22c55e"></span>
+            <span class="color-dot" style="background:#14b8a6"></span>
+            <span class="color-dot selected" style="background:#3b82f6"></span>
+            <span class="color-dot" style="background:#a855f7"></span>
+            <span class="color-dot" style="background:#ec4899"></span>
+          </div>
+          <button class="btn btn-primary">创建标签</button>
+        </div>
+
+        <div class="tag-list">
+          <div class="tag-list-item">
+            <div class="tag-list-info">
+              <div class="tag-list-color" style="background:#3b82f6"></div>
+              <span class="tag-list-name">电影</span>
+              <span class="tag-list-count">42 个视频</span>
+            </div>
+            <div class="tag-list-actions">
+              <button class="btn btn-ghost btn-sm">✏️</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)">🗑</button>
+            </div>
+          </div>
+          <div class="tag-list-item">
+            <div class="tag-list-info">
+              <div class="tag-list-color" style="background:#22c55e"></div>
+              <span class="tag-list-name">教程</span>
+              <span class="tag-list-count">28 个视频</span>
+            </div>
+            <div class="tag-list-actions">
+              <button class="btn btn-ghost btn-sm">✏️</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)">🗑</button>
+            </div>
+          </div>
+          <div class="tag-list-item">
+            <div class="tag-list-info">
+              <div class="tag-list-color" style="background:#f59e0b"></div>
+              <span class="tag-list-name">纪录片</span>
+              <span class="tag-list-count">15 个视频</span>
+            </div>
+            <div class="tag-list-actions">
+              <button class="btn btn-ghost btn-sm">✏️</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)">🗑</button>
+            </div>
+          </div>
+          <div class="tag-list-item">
+            <div class="tag-list-info">
+              <div class="tag-list-color" style="background:#a855f7"></div>
+              <span class="tag-list-name">MV</span>
+              <span class="tag-list-count">18 个视频</span>
+            </div>
+            <div class="tag-list-actions">
+              <button class="btn btn-ghost btn-sm">✏️</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)">🗑</button>
+            </div>
+          </div>
+          <div class="tag-list-item">
+            <div class="tag-list-info">
+              <div class="tag-list-color" style="background:#f97316"></div>
+              <span class="tag-list-name">Vlog</span>
+              <span class="tag-list-count">12 个视频</span>
+            </div>
+            <div class="tag-list-actions">
+              <button class="btn btn-ghost btn-sm">✏️</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)">🗑</button>
+            </div>
+          </div>
+          <div class="tag-list-item">
+            <div class="tag-list-info">
+              <div class="tag-list-color" style="background:#ec4899"></div>
+              <span class="tag-list-name">动画</span>
+              <span class="tag-list-count">9 个视频</span>
+            </div>
+            <div class="tag-list-actions">
+              <button class="btn btn-ghost btn-sm">✏️</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)">🗑</button>
+            </div>
+          </div>
+          <div class="tag-list-item">
+            <div class="tag-list-info">
+              <div class="tag-list-color" style="background:#14b8a6"></div>
+              <span class="tag-list-name">旅行</span>
+              <span class="tag-list-count">7 个视频</span>
+            </div>
+            <div class="tag-list-actions">
+              <button class="btn btn-ghost btn-sm">✏️</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)">🗑</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SCREEN: Settings ==================== -->
+      <div class="screen" id="screen-settings">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:24px">⚙️ 系统设置</h2>
+
+        <div class="settings-section">
+          <div class="settings-section-title">扫描设置</div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">支持的视频格式</div>
+              <div class="settings-desc">扫描时识别的视频文件扩展名</div>
+            </div>
+            <div class="settings-format-tags">
+              <span class="settings-format-tag enabled">.mp4</span>
+              <span class="settings-format-tag enabled">.mkv</span>
+              <span class="settings-format-tag enabled">.avi</span>
+              <span class="settings-format-tag enabled">.mov</span>
+              <span class="settings-format-tag enabled">.wmv</span>
+              <span class="settings-format-tag enabled">.flv</span>
+              <span class="settings-format-tag enabled">.webm</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">缩略图设置</div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">截取时间点</div>
+              <div class="settings-desc">从视频的第几秒截取缩略图</div>
+            </div>
+            <input class="settings-input" type="number" value="5" min="0" max="60">
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">缩略图缓存路径</div>
+              <div class="settings-desc">缩略图本地缓存存储位置</div>
+            </div>
+            <span style="font-size:12px;color:var(--text-muted);font-family:monospace">./thumbnails/</span>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">日志设置</div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">日志级别</div>
+              <div class="settings-desc">控制日志输出详细程度</div>
+            </div>
+            <select class="filter-select" style="width:120px">
+              <option>INFO</option>
+              <option>DEBUG</option>
+              <option>WARNING</option>
+              <option>ERROR</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">日志保留天数</div>
+              <div class="settings-desc">超过天数的日志自动删除</div>
+            </div>
+            <input class="settings-input" type="number" value="7" min="1" max="90">
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">系统状态</div>
+          <div class="settings-row">
+            <div class="settings-label">后端状态</div>
+            <span style="color:var(--success);font-weight:600">● 运行中</span>
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">ffmpeg 可用性</div>
+            <span style="color:var(--success);font-weight:600">● 已安装 (v7.0)</span>
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">数据库</div>
+            <span style="color:var(--success);font-weight:600">● SQLite (连接正常)</span>
+          </div>
+          <div class="settings-row">
+            <div class="settings-label">数据库路径</div>
+            <span class="text-muted" style="font-family:monospace;font-size:12px">./data/video_scorer.db</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+          <button class="btn btn-secondary">恢复默认</button>
+          <button class="btn btn-primary">保存设置</button>
+        </div>
+      </div>
+
+      <!-- ==================== SCREEN: Empty State (Video Library Empty) ==================== -->
+      <div class="screen" id="screen-empty">
+        <div class="empty-state">
+          <div class="empty-state-icon">📂</div>
+          <div class="empty-state-title">视频库为空</div>
+          <div class="empty-state-desc">还没有导入任何视频，点击下方按钮扫描本地文件夹，将视频文件添加到库中</div>
+          <button class="btn btn-primary btn-lg" onclick="showScanDialog()">📂 扫描文件夹导入视频</button>
+          <div class="text-muted text-sm mt-4">支持格式：mp4、mkv、avi、mov、wmv、flv、webm</div>
+        </div>
+      </div>
+
+      <!-- ==================== SCREEN: Search No Results ==================== -->
+      <div class="screen" id="screen-noresults">
+        <div class="filter-bar">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" value="xyz123不存在" placeholder="搜索文件名...">
+          </div>
+          <select class="filter-select"><option>全部评分</option></select>
+          <select class="filter-select"><option>排序：导入时间 ↓</option></select>
+          <div class="view-toggle">
+            <button class="active">⊞</button>
+            <button>☰</button>
+          </div>
+        </div>
+        <div class="empty-state empty-state-small">
+          <div class="empty-state-icon">🔍</div>
+          <div class="empty-state-title">没有找到匹配的视频</div>
+          <div class="empty-state-desc">尝试调整搜索关键词或筛选条件</div>
+          <button class="btn btn-secondary" onclick="showScreen('home')">清除所有筛选条件</button>
+        </div>
+      </div>
+
+      <!-- ==================== SCREEN: Loading Skeleton ==================== -->
+      <div class="screen" id="screen-loading">
+        <div class="stats-panel">
+          <div class="stat-card"><div class="skeleton" style="width:100%;height:60px;border-radius:var(--radius)"></div></div>
+          <div class="stat-card"><div class="skeleton" style="width:100%;height:60px;border-radius:var(--radius)"></div></div>
+          <div class="stat-card"><div class="skeleton" style="width:100%;height:60px;border-radius:var(--radius)"></div></div>
+          <div class="stat-card"><div class="skeleton" style="width:100%;height:60px;border-radius:var(--radius)"></div></div>
+        </div>
+        <div class="video-grid">
+          <div><div class="skeleton skeleton-thumb" style="height:140px"></div><div class="skeleton skeleton-text" style="margin-top:12px"></div><div class="skeleton skeleton-text short"></div></div>
+          <div><div class="skeleton skeleton-thumb" style="height:140px"></div><div class="skeleton skeleton-text" style="margin-top:12px"></div><div class="skeleton skeleton-text short"></div></div>
+          <div><div class="skeleton skeleton-thumb" style="height:140px"></div><div class="skeleton skeleton-text" style="margin-top:12px"></div><div class="skeleton skeleton-text short"></div></div>
+          <div><div class="skeleton skeleton-thumb" style="height:140px"></div><div class="skeleton skeleton-text" style="margin-top:12px"></div><div class="skeleton skeleton-text short"></div></div>
+          <div><div class="skeleton skeleton-thumb" style="height:140px"></div><div class="skeleton skeleton-text" style="margin-top:12px"></div><div class="skeleton skeleton-text short"></div></div>
+          <div><div class="skeleton skeleton-thumb" style="height:140px"></div><div class="skeleton skeleton-text" style="margin-top:12px"></div><div class="skeleton skeleton-text short"></div></div>
+          <div><div class="skeleton skeleton-thumb" style="height:140px"></div><div class="skeleton skeleton-text" style="margin-top:12px"></div><div class="skeleton skeleton-text short"></div></div>
+          <div><div class="skeleton skeleton-thumb" style="height:140px"></div><div class="skeleton skeleton-text" style="margin-top:12px"></div><div class="skeleton skeleton-text short"></div></div>
+        </div>
+      </div>
+
+      <!-- ==================== SCREEN: Error State ==================== -->
+      <div class="screen" id="screen-error">
+        <div class="error-state">
+          <div class="error-state-icon">⚠️</div>
+          <div class="error-state-title">加载失败</div>
+          <div class="error-state-desc">无法连接到后端服务，请检查服务器是否正常运行</div>
+          <button class="btn btn-primary" onclick="showScreen('loading');setTimeout(()=>showScreen('home'),1500)">🔄 重试</button>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ===== Scan Dialog Modal ===== -->
+<div class="modal-overlay" id="scanDialog" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">📂 扫描导入视频</h3>
+      <button class="modal-close" onclick="closeScanDialog()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="scan-path-input">
+        <input type="text" id="scanPath" placeholder="输入文件夹路径，如 /Users/kami/Movies" value="/Users/kami/Movies">
+        <button class="btn btn-primary" onclick="startScan()">开始扫描</button>
+      </div>
+      <div class="text-sm text-muted">系统将递归扫描目录下的所有视频文件（mp4、mkv、avi、mov、wmv、flv、webm）</div>
+
+      <!-- Scan Progress (hidden initially) -->
+      <div class="scan-progress" id="scanProgress" style="display:none">
+        <div class="scan-progress-bar">
+          <div class="scan-progress-fill" id="scanProgressFill"></div>
+        </div>
+        <div class="scan-progress-info">
+          <span id="scanProgressText">已扫描 45 / 100 个文件</span>
+          <span>45%</span>
+        </div>
+        <div class="scan-current-file" id="scanCurrentFile">正在处理：React 18入门教程-第01集.mp4</div>
+      </div>
+
+      <!-- Scan Result (hidden initially) -->
+      <div class="scan-result success" id="scanResult" style="display:none">
+        ✅ 扫描完成！成功导入 12 个新视频，跳过 3 个已存在的文件。
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeScanDialog()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toast Container ===== -->
+<div id="toastContainer"></div>
+
+<script>
+// ===== Screen Navigation =====
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const screen = document.getElementById('screen-' + name);
+  if (screen) screen.classList.add('active');
+
+  // Update sidebar active
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navItem = document.querySelector(`[data-screen="${name}"]`);
+  if (navItem) navItem.classList.add('active');
+
+  // Update topbar title
+  const titles = { home:'视频库', tags:'标签管理', settings:'系统设置' };
+  document.getElementById('topbarTitle').textContent = titles[name] || '视频库';
+
+  // Show/hide topbar action buttons
+  const actions = document.querySelector('.topbar-actions');
+  if (name === 'tags' || name === 'settings') {
+    actions.style.display = 'none';
+  } else {
+    actions.style.display = 'flex';
+  }
+
+  // Clear search input when switching screens
+  const searchInput = document.querySelector('.search-box input');
+  if (searchInput) searchInput.value = '';
+}
+
+// ===== View Switching (Grid / List) =====
+function switchView(view) {
+  const gridBtn = document.getElementById('btn-grid');
+  const listBtn = document.getElementById('btn-list');
+
+  if (view === 'grid') {
+    gridBtn.classList.add('active');
+    listBtn.classList.remove('active');
+    showScreen('home');
+  } else {
+    listBtn.classList.add('active');
+    gridBtn.classList.remove('active');
+    showScreen('list');
+  }
+}
+
+// Make "screen-list" also work as list view alternative
+// We'll handle it by showing the list screen when list view is active
+document.getElementById('screen-list').classList.add('screen');
+
+// Override switchView to properly toggle
+const originalSwitchView = switchView;
+switchView = function(view) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  if (view === 'grid') {
+    document.getElementById('screen-home').classList.add('active');
+    document.getElementById('btn-grid').classList.add('active');
+    document.getElementById('btn-list').classList.remove('active');
+  } else {
+    document.getElementById('screen-list').classList.add('active');
+    document.getElementById('btn-list').classList.add('active');
+    document.getElementById('btn-grid').classList.remove('active');
+  }
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector('[data-screen="home"]').classList.add('active');
+  document.getElementById('topbarTitle').textContent = '视频库';
+  document.querySelector('.topbar-actions').style.display = 'flex';
+};
+
+// ===== Card Click -> Detail =====
+document.querySelectorAll('.video-card').forEach(card => {
+  card.addEventListener('click', function(e) {
+    // Don't trigger if clicking on star or tag
+    if (e.target.closest('.video-card-rating') || e.target.closest('.video-card-tag')) return;
+    showScreen('detail');
+  });
+});
+
+// Also handle table row clicks
+document.querySelectorAll('.video-table tbody tr').forEach(row => {
+  row.addEventListener('click', function(e) {
+    if (e.target.closest('button')) return;
+    showScreen('detail');
+  });
+  row.style.cursor = 'pointer';
+});
+
+// ===== Star Rating Interaction =====
+document.querySelectorAll('.detail-rating .star').forEach((star, idx, stars) => {
+  star.addEventListener('click', function() {
+    const rating = idx + 1;
+    stars.forEach((s, i) => {
+      if (i < rating) s.classList.add('filled');
+      else s.classList.remove('filled');
+    });
+    // If clicking the same star again, clear
+    if (star.dataset.rated === 'true') {
+      stars.forEach(s => s.classList.remove('filled'));
+      stars.forEach(s => s.dataset.rated = 'false');
+    } else {
+      stars.forEach((s, i) => { s.dataset.rated = i < rating ? 'true' : 'false'; });
+    }
+    showToast('评分已更新', 'success');
+  });
+});
+
+// ===== Video Card Star Interaction =====
+document.querySelectorAll('.video-card-rating .star').forEach(star => {
+  star.addEventListener('click', function(e) {
+    e.stopPropagation();
+    const parent = this.parentElement;
+    const stars = parent.querySelectorAll('.star');
+    const idx = Array.from(stars).indexOf(this);
+    stars.forEach((s, i) => {
+      if (i <= idx) s.classList.add('filled');
+      else s.classList.remove('filled');
+    });
+    showToast('评分已更新', 'success');
+  });
+});
+
+// ===== Tag Chip Filter =====
+document.querySelectorAll('#tagChips .tag-chip').forEach(chip => {
+  chip.addEventListener('click', function() {
+    document.querySelectorAll('#tagChips .tag-chip').forEach(c => {
+      c.classList.remove('active');
+      c.classList.add('default');
+    });
+    this.classList.add('active');
+    this.classList.remove('default');
+  });
+});
+
+// ===== Scan Dialog =====
+function showScanDialog() {
+  document.getElementById('scanDialog').style.display = 'flex';
+  document.getElementById('scanProgress').style.display = 'none';
+  document.getElementById('scanResult').style.display = 'none';
+  document.getElementById('scanPath').value = '/Users/kami/Movies';
+}
+
+function closeScanDialog() {
+  document.getElementById('scanDialog').style.display = 'none';
+}
+
+function startScan() {
+  const path = document.getElementById('scanPath').value.trim();
+  if (!path) {
+    showToast('请输入文件夹路径', 'error');
+    return;
+  }
+
+  const progressDiv = document.getElementById('scanProgress');
+  const resultDiv = document.getElementById('scanResult');
+  const fillBar = document.getElementById('scanProgressFill');
+  const progressText = document.getElementById('scanProgressText');
+  const currentFile = document.getElementById('scanCurrentFile');
+
+  progressDiv.style.display = 'block';
+  resultDiv.style.display = 'none';
+
+  let progress = 0;
+  const demoFiles = [
+    '星际穿越.Interstellar.2014.mkv',
+    '肖申克的救赎.1994.mp4',
+    'React 18入门教程-第01集.mp4',
+    '日本旅行Vlog-京都篇.mp4',
+    'BBC.地球脉动.第三季.mkv',
+    '周杰伦-晴天MV.mp4',
+    'Docker从入门到精通.webm',
+    'Python数据分析实战.avi',
+  ];
+
+  const interval = setInterval(() => {
+    progress += Math.random() * 15 + 5;
+    if (progress >= 100) {
+      progress = 100;
+      clearInterval(interval);
+      fillBar.style.width = '100%';
+      progressText.textContent = '扫描完成！共处理 100 个文件';
+      currentFile.textContent = '';
+      resultDiv.style.display = 'block';
+      resultDiv.className = 'scan-result success';
+      resultDiv.textContent = '✅ 扫描完成！成功导入 12 个新视频，跳过 3 个已存在的文件。';
+    } else {
+      fillBar.style.width = progress + '%';
+      const scanned = Math.floor(progress);
+      progressText.textContent = `已扫描 ${scanned} / 100 个文件`;
+      currentFile.textContent = `正在处理：${demoFiles[Math.floor(Math.random() * demoFiles.length)]}`;
+    }
+  }, 300);
+}
+
+// ===== Toast =====
+function showToast(message, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s ease';
+    setTimeout(() => toast.remove(), 300);
+  }, 2000);
+}
+
+// ===== Keyboard shortcut for Escape to close modal =====
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    const dialog = document.getElementById('scanDialog');
+    if (dialog.style.display === 'flex') {
+      closeScanDialog();
+    }
+  }
+});
+
+// ===== Click overlay to close modal =====
+document.getElementById('scanDialog').addEventListener('click', function(e) {
+  if (e.target === this) closeScanDialog();
+});
+
+// ===== Tag remove interaction =====
+document.querySelectorAll('.detail-tag .remove-tag').forEach(btn => {
+  btn.addEventListener('click', function() {
+    this.parentElement.style.opacity = '0';
+    this.parentElement.style.transition = 'opacity 0.2s';
+    setTimeout(() => this.parentElement.remove(), 200);
+    showToast('标签已移除', 'info');
+  });
+});
+
+// ===== Color picker in tag management =====
+document.querySelectorAll('.color-picker .color-dot').forEach(dot => {
+  dot.addEventListener('click', function() {
+    this.parentElement.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+    this.classList.add('selected');
+  });
+});
+</script>
+
+</body>
+</html>

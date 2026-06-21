@@ -1,0 +1,31 @@
+from app.schemas.video import (
+    ConfigOut,
+    ConfigUpdate,
+    HealthOut,
+    RatingUpdate,
+    ScanProgress,
+    ScanRequest,
+    StatsOut,
+    TagCreate,
+    TagOut,
+    TagUpdate,
+    VideoListOut,
+    VideoOut,
+    VideoTagUpdate,
+)
+
+__all__ = [
+    "VideoOut",
+    "VideoListOut",
+    "TagOut",
+    "TagCreate",
+    "TagUpdate",
+    "ScanRequest",
+    "ScanProgress",
+    "RatingUpdate",
+    "VideoTagUpdate",
+    "StatsOut",
+    "ConfigOut",
+    "ConfigUpdate",
+    "HealthOut",
+]
